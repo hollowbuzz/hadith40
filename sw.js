@@ -1,6 +1,6 @@
 // Service worker: offline app shell + cached Google Fonts.
 // Bump VERSION whenever you change any file so returning users get the update.
-const VERSION = 'arbaeen-v1.7.1';
+const VERSION = 'arbaeen-v1.7.3';
 const AUDIO_CACHE = 'arbaeen-audio'; // kept across app versions; files are keyed by their ?v= hash
 const FONT_CACHE = 'arbaeen-fonts';
 const SHELL = [
@@ -18,8 +18,10 @@ const BOOKS = ['fath-al-qawi-al-matin', 'al-tuhfah-al-rabbaniyyah', 'al-sharh-al
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(async c => {
-    await c.addAll(SHELL);
-    await Promise.all(BOOKS.map(u => c.add(u).catch(() => {})));
+    // bypass the HTTP cache: a stale copy of one file would mix versions (GitHub Pages lets browsers keep files 10 min)
+    const fresh = u => new Request(u, { cache: 'reload' });
+    await c.addAll(SHELL.map(fresh));
+    await Promise.all(BOOKS.map(u => c.add(fresh(u)).catch(() => {})));
   }));
 });
 

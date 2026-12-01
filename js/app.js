@@ -23,7 +23,7 @@ import { recorderPanel } from './recorder.js';
 import { showIntro, showKnownPicker, hadithPicker } from './intro.js';
 import { mufradatView, mufradatCard } from './mufradat.js';
 
-const VERSION = '1.7.1';
+const VERSION = '1.7.3';
 const H = n => HADITH[n - 1];
 const view = () => $('#view');
 
@@ -224,11 +224,26 @@ function startWeak() {
   const make = () => buildMixed(pool, { mode: 'weak' });
   runSession({ kind: 'weak', back: here(), questions: make(), rebuild: make });
 }
+// Recitation check: choose any hadith — memorised or not. Starts with the due and weakest learned ones selected.
+const recite = { picked: null };
 function startRecite() {
-  const pool = recitePool();
-  if (!pool.length) return toast(t('pr.needLearn'));
-  const make = () => pool.map(n => GEN.recite(n));
-  runSession({ kind: 'recite', back: here(), questions: make(), rebuild: make });
+  const picker = hadithPicker(recite.picked || recitePool(), { note: t('pr.recitePick') });
+  let close = null;
+  close = modal(h('div.intro', { dir: isAr() ? 'rtl' : 'ltr' },
+    h('h3', '🎙️ ' + t('pr.recite')), h('p.small.muted', t('pr.reciteHow')),
+    picker.el,
+    h('div.row.gap.end',
+      h('button.btn.ghost', { type: 'button', onclick: () => close() }, t('btn.cancel')),
+      h('button.btn.green', {
+        type: 'button', onclick: () => {
+          const pool = [...picker.selected].sort((a, b) => a - b);
+          if (!pool.length) return toast(t('pr.pickNone'));
+          recite.picked = pool;
+          close();
+          const make = () => pool.map(n => GEN.recite(n));
+          runSession({ kind: 'recite', back: here(), questions: make(), rebuild: make });
+        },
+      }, t('btn.start')))), { cls: 'intro-box' });
 }
 
 // =====================================================================
@@ -247,7 +262,7 @@ function practiceView(el) {
       card('red', '🎯', t('pr.weak'), learned ? t('pr.weakSub') + (weak ? ` · ${num(weak)}` : '') : t('pr.needLearn'), startWeak, !learned),
       card('gold', '⚡', t('pr.lightning'), t('pr.lightningSub') + ' · ' + t('pr.best', { n: state.stats.lightningBest }),
         () => runLightning(learned >= 4 ? learnedList() : HADITH.map(x => x.n), here())),
-      card('purple', '🎙️', t('pr.recite'), learned ? t('pr.reciteSub') : t('pr.needLearn'), startRecite, !learned),
+      card('purple', '🎙️', t('pr.recite'), t('pr.reciteSub'), startRecite),
       card('green', '📚', t('mf.title'), t('mf.entry'), () => { location.hash = '#/mufradat'; })));
 
   // custom drill
