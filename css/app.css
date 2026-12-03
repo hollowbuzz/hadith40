@@ -1107,3 +1107,9 @@ details.mt-entry > summary::-webkit-details-marker { display: none; }
 .mt-title { display: grid; gap: 2px; }
 .mt-title [lang="ar"] { font-family: var(--ar-font); font-size: 1.35rem; color: var(--ink); line-height: 1.6; }
 .mt-toc .fchip { white-space: normal; max-width: 100%; text-align: start; }
+
+/* ---------------------------------------------------------------- offline download (Settings) */
+.panel [hidden] { display: none !important; }
+.of-status { margin: 10px 0 6px; font-weight: 600; }
+.of-bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 0 0 12px; }
+.of-bar > span { display: block; height: 100%; width: 0; background: var(--green, #22b573); border-radius: inherit; transition: width .2s; }

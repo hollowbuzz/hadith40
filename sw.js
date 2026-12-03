@@ -1,12 +1,13 @@
 // Service worker: offline app shell + cached Google Fonts.
 // Bump VERSION whenever you change any file so returning users get the update.
-const VERSION = 'arbaeen-v1.9.0';
+const VERSION = 'arbaeen-v1.10.0';
 const AUDIO_CACHE = 'arbaeen-audio'; // kept across app versions; files are keyed by their ?v= hash
 const FONT_CACHE = 'arbaeen-fonts';
+const PACK_CACHE = 'arbaeen-offline'; // "Download for offline" (js/offline.js): kept across app versions
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/data.js', './js/store.js', './js/i18n.js', './js/text.js', './js/srs.js', './js/quiz.js',
-  './js/lesson.js', './js/render.js', './js/ui.js', './js/sound.js', './js/achievements.js', './js/sharh.js', './js/iraab.js', './js/audio.js', './js/recorder.js', './js/intro.js', './js/mufradat.js', './js/mustalah.js', './js/termcards.js',
+  './js/lesson.js', './js/render.js', './js/ui.js', './js/sound.js', './js/achievements.js', './js/sharh.js', './js/iraab.js', './js/audio.js', './js/recorder.js', './js/intro.js', './js/mufradat.js', './js/mustalah.js', './js/termcards.js', './js/offline.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png', './icons/icon-maskable-512.png',
 ];
 
@@ -28,12 +29,16 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== VERSION && k !== FONT_CACHE && k !== AUDIO_CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (![VERSION, FONT_CACHE, AUDIO_CACHE, PACK_CACHE].includes(k)) await caches.delete(k);
     await self.clients.claim();
   })());
 });
 
-self.addEventListener('message', e => { if (e.data?.type === 'SKIP_WAITING') self.skipWaiting(); });
+self.addEventListener('message', e => {
+  if (e.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  // js/offline.js asks for the install lists, so the offline pack and this file share one list
+  if (e.data?.type === 'FILES') e.ports[0]?.postMessage({ files: [...SHELL, ...BOOKS].map(u => new URL(u, self.registration.scope).href) });
+});
 
 // Same-origin: network-first (always fresh when online), falling back to the cache
 // after a short timeout or when offline. Google Fonts: cache-first, refreshed in the background.
@@ -46,7 +51,8 @@ function networkFirst(req) {
     const timer = setTimeout(() => fromCache().then(finish), 3500);
     fetch(req).then(res => {
       clearTimeout(timer);
-      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+      // the offline pack stores its own copy (in PACK_CACHE): no second one here
+      if (res.ok && !req.headers.has('x-offline-pack')) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
       finish(res);
     }).catch(() => {
       clearTimeout(timer);

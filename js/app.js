@@ -24,8 +24,9 @@ import { showIntro, showKnownPicker, hadithPicker } from './intro.js';
 import { mufradatView, mufradatCard } from './mufradat.js';
 import { mustalahView, matnCards, isMatn, MATN, terminologyPanel, termsView } from './mustalah.js';
 import { termcardsView } from './termcards.js';
+import { supported as packSupported, packInfo, packStatus, downloadPack, removePack, refreshPackIfNeeded, configurePack } from './offline.js';
 
-const VERSION = '1.9.0';
+const VERSION = '1.10.0';
 const H = n => HADITH[n - 1];
 const view = () => $('#view');
 
@@ -726,6 +727,8 @@ function settingsView(el) {
       },
     }, svgIcon('trash', 18), h('span', t('st.reset')))));
 
+  if (packSupported()) el.append(section('📴 ' + t('of.title'), ...offlinePanel()));
+
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   el.append(section(t('st.about'),
     h('p', t('st.aboutText')),
@@ -735,6 +738,62 @@ function settingsView(el) {
     h('p.small.muted', t('st.offline') + ' · ' + t('st.version') + ' ' + VERSION),
     standalone ? h('p.small', '✅ ' + t('st.installed'))
       : installEvt ? h('button.btn.green', { type: 'button', onclick: async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; rerender(); } }, t('st.install')) : null));
+}
+
+// "Download for offline" (Settings): the whole app, every book chapter, the fonts and the recitations.
+const mb = b => num((b / 1048576).toFixed(b < 10485760 ? 1 : 0));
+function offlinePanel() {
+  let withAudio = packInfo()?.audio ?? true;
+  const status = h('p.small.of-status', t('of.checking'));
+  const bar = h('div.of-bar', { hidden: true, role: 'progressbar', 'aria-label': t('of.title') }, h('span'));
+  const space = h('p.small.muted');
+  const btn = h('button.btn.green', { type: 'button' }, svgIcon('download', 18), h('span', t('of.download', { mb: num(withAudio ? 21 : 9) })));
+  const rm = h('button.btn.ghost', { type: 'button', hidden: true }, svgIcon('trash', 18), h('span', t('of.remove')));
+  const audioSw = h('label.setting',
+    h('span.setting-text', h('span', t('of.audio')), h('small', t('of.audioSub'))),
+    h('input', { type: 'checkbox', checked: withAudio, onchange: e => { withAudio = e.target.checked; refresh(); } }),
+    h('span.sw'));
+  async function refresh() {
+    if (!status.isConnected && status.textContent !== t('of.checking')) return;
+    try {
+      const st = await packStatus(withAudio);
+      const info = packInfo();
+      const all = st.done >= st.total;
+      status.textContent = all ? '✅ ' + t('of.ready', { n: num(st.total) }) : t('of.partial', { done: num(st.done), total: num(st.total) });
+      btn.lastChild.textContent = all ? t('of.update') : info ? t('of.resume') : t('of.download', { mb: num(withAudio ? 21 : 9) });
+      rm.hidden = !info;
+    } catch { status.textContent = t('of.unknown'); }
+    const est = await navigator.storage?.estimate?.().catch(() => null);
+    space.textContent = est?.usage ? t('of.space', { mb: mb(est.usage) }) : '';
+  }
+  btn.onclick = async () => {
+    if (!navigator.onLine) return toast(t('of.needNet'), { icon: '📶' });
+    btn.disabled = rm.disabled = true;
+    bar.hidden = false;
+    try {
+      const res = await downloadPack({
+        withAudio,
+        onProgress: (d, n, b) => {
+          bar.firstChild.style.width = (n ? (100 * d) / n : 0) + '%';
+          bar.setAttribute('aria-valuenow', Math.round(n ? (100 * d) / n : 0));
+          status.textContent = t('of.progress', { done: num(d), total: num(n), mb: mb(b) });
+        },
+      });
+      toast(res.ok ? t('of.done') : t('of.someFailed', { n: num(res.failed) }), { icon: res.ok ? '✅' : '⚠️' });
+    } catch { toast(t('of.failed'), { icon: '⚠️' }); }
+    btn.disabled = rm.disabled = false;
+    bar.hidden = true;
+    refresh();
+  };
+  rm.onclick = async () => {
+    const ok = await confirmDialog({ title: t('of.remove'), body: t('of.removeConfirm'), ok: t('of.remove'), cancel: t('btn.cancel') });
+    if (!ok) return;
+    await removePack();
+    toast(t('of.removed'));
+    refresh();
+  };
+  refresh();
+  return [h('p.small.muted', t('of.lead')), audioSw, status, bar, h('div.row.gap.wrap', btn, rm), space];
 }
 
 // =====================================================================
@@ -786,6 +845,8 @@ function boot() {
   if (location.hash === '#/lesson') location.replace('#/');
   route();
   registerSW();
+  configurePack({ version: VERSION, fonts: Object.values(FONTS).map(f => f.href).filter(Boolean) });
+  refreshPackIfNeeded();
   // first visit: introduce the app (people who already have progress skip it)
   if (!state.onboarded) {
     if (learnedList().length || state.xp) { state.onboarded = true; save(); } else openIntro();
