@@ -22,9 +22,10 @@ import { iraabTab, iraabBookView, iraabCard, IRAAB } from './iraab.js';
 import { recorderPanel } from './recorder.js';
 import { showIntro, showKnownPicker, hadithPicker } from './intro.js';
 import { mufradatView, mufradatCard } from './mufradat.js';
-import { mustalahView, matnCards, isMatn, MATN } from './mustalah.js';
+import { mustalahView, matnCards, isMatn, MATN, terminologyPanel, termsView } from './mustalah.js';
+import { termcardsView } from './termcards.js';
 
-const VERSION = '1.8.0';
+const VERSION = '1.9.0';
 const H = n => HADITH[n - 1];
 const view = () => $('#view');
 
@@ -112,14 +113,14 @@ function route() {
   currentRoute = hash;
   const views = {
     '': homeView, practice: practiceView, library: libraryView, h: hadithView, profile: profileView, settings: settingsView,
-    mufradat: mufradatView,
+    mufradat: mufradatView, terms: termsView, termcards: termcardsView,
     book: (el, key) => (key === 'iraab' ? iraabBookView(el) : isMatn(key) ? mustalahView(el, key) : bookView(el, key)),
   };
   const fn = views[name] || homeView;
   const el = clear(view());
   el.className = 'view view-' + (name || 'home');
   fn(el, arg, rest);
-  renderNav(name === 'h' || name === 'book' ? 'library' : name === 'mufradat' ? 'practice' : name);
+  renderNav(name === 'h' || name === 'book' || name === 'terms' ? 'library' : name === 'mufradat' || name === 'termcards' ? 'practice' : name);
   renderHeader();
   if (back != null) window.scrollTo(0, back);
   else if (!same) window.scrollTo(0, 0);
@@ -264,7 +265,8 @@ function practiceView(el) {
       card('gold', '⚡', t('pr.lightning'), t('pr.lightningSub') + ' · ' + t('pr.best', { n: state.stats.lightningBest }),
         () => runLightning(learned >= 4 ? learnedList() : HADITH.map(x => x.n), here())),
       card('purple', '🎙️', t('pr.recite'), t('pr.reciteSub'), startRecite),
-      card('green', '📚', t('mf.title'), t('mf.entry'), () => { location.hash = '#/mufradat'; })));
+      card('green', '📚', t('mf.title'), t('mf.entry'), () => { location.hash = '#/mufradat'; }),
+      card('orange', '🃏', t('tc.title'), t('tc.entry'), () => { location.hash = '#/termcards'; })));
 
   // custom drill
   if (!drill.types) drill.types = new Set(enabledTypes());
@@ -347,6 +349,7 @@ function libraryView(el) {
   el.append(h('h1.page-title', t('lib.title')),
     h('h2.sec-label', t('sh.commentaries')), bookCards([iraabCard()]),
     h('h2.sec-label', t('mt.section')), matnCards(),
+    h('a.mf-entry', { href: '#/terms' }, h('span.mf-entry-ico', '🔗'), h('span', h('strong', t('mt.termsTitle')), h('small', t('mt.termsEntry'))), svgIcon('chev', 20)),
     h('h2.sec-label', t('lib.hadith')), h('div.searchbar', svgIcon('search', 20), search), chips, list);
   paint();
 }
@@ -467,7 +470,7 @@ function readTab(hd, player) {
     if (state.settings.showTranslation) box.append(h('p.small.muted', t('hd.translationNote')));
   };
   paint();
-  return box;
+  return h('div', box, terminologyPanel(hd.n));
 }
 
 function memorizeTab(hd) {

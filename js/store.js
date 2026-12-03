@@ -42,6 +42,7 @@ function fresh() {
     achievements: {},
     onboarded: false,   // the first-visit introduction has been seen
     asked: {},
+    terms: {},          // muṣṭalaḥ flashcards: Leitner box and next due time per term
     vocab: {},          // mufradāt path: best stars per hadith          // question rotation: when each prompt was last asked, and whether it was answered right
   };
 }

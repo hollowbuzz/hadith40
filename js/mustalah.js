@@ -34,6 +34,8 @@ function getJSON(name) {
   return p;
 }
 const loadAll = key => Promise.all([getJSON('common'), getJSON(key)]);
+/** The glossary, examples and per-hadith notes (common.json); sets G. */
+export const loadCommon = () => getJSON('common').then(c => (G = c));
 
 // ---------------------------------------------------------------- terms
 const AR = { dir: 'rtl', lang: 'ar' };
@@ -106,8 +108,8 @@ function englishWithTerms(s) {
   });
 }
 
-function termBtn(key, label, lng) {
-  return h('button.mt-term' + (lng === 'en' ? '.tr' : ''), {
+export function termBtn(key, label, lng, cls = '') {
+  return h('button.mt-term' + (lng === 'en' ? '.tr' : '') + cls, {
     type: 'button', 'data-term': key, 'aria-haspopup': 'dialog',
     onclick: e => { e.stopPropagation(); openTerm(key, e.currentTarget, true); },
     onmouseenter: e => hoverTerm(key, e.currentTarget),
@@ -133,7 +135,36 @@ function termCard(key, onClose) {
       onClose ? h('button.icon-btn.small', { type: 'button', 'aria-label': t('btn.close'), onclick: onClose }, svgIcon('x', 18)) : null),
     showEn ? h('p.mt-card-def', EN, tm.en.replace(/\s+/g, ' ')) : null,
     showAr ? h('p.mt-card-def.ar', AR, tm.def_ar) : null,
+    examplesEl(key, showEn),
   ];
+}
+
+// ---------------------------------------------------------------- examples and sources
+/** A cited source: author, book and printed page, linked to that page on Shamela. */
+function srcLink(src) {
+  const b = G.sources[src.b];
+  const url = `https://shamela.ws/book/${b.book}` + (src.id ? '/' + src.id : '');
+  return h('a.mt-src', { href: url, target: '_blank', rel: 'noopener' },
+    `${L(b.author)} — ${L(b.name)}` + (src.p ? (isAr() ? '، ' : ', ') + t('mt.page', { n: num(src.p) }) : '') + ' ↗');
+}
+/** One real example: what it shows, the source's own words, the citation (and the hadith of the Forty it is about). */
+function exampleEl(x, showEn = !isAr()) {
+  return h('div.mt-ex',
+    showEn ? h('p.mt-ex-en', EN, x.en) : null,
+    h('blockquote.mt-ex-ar', AR, x.ar),
+    h('div.mt-ex-foot', srcLink(x.src),
+      x.n ? h('a.mt-ex-h', { href: '#/h/' + x.n, onclick: () => closeAll() }, t('mt.hadithN', { n: num(x.n) }) + ' →') : null));
+}
+function examplesEl(key, showEn) {
+  const xs = G.examples?.[key];
+  if (!xs?.length) return null;
+  return h('div.mt-exs', h('div.mt-exs-h', t('mt.examples')), xs.map(x => exampleEl(x, showEn)));
+}
+/** Leaving for a hadith page from inside a popover or sheet: close it first. */
+function closeAll() {
+  closePop();
+  const host = document.getElementById('modal');
+  if (host?.classList.contains('open')) host.querySelector('.modal-backdrop')?.click();
 }
 
 function closePop() {
@@ -323,8 +354,82 @@ function glossary(data) {
   keys.sort((a, b) => G.terms[a].tr.replace(/^al-|[ʿʾ]/g, '').localeCompare(G.terms[b].tr.replace(/^al-|[ʿʾ]/g, '')));
   return h('dl.mt-gloss', keys.map(k => [
     h('dt', h('strong', EN, G.terms[k].tr), ' ', h('span.ar', AR, G.terms[k].ar)),
-    h('dd', isAr() ? h('span', AR, G.terms[k].def_ar) : h('span', EN, G.terms[k].en)),
+    h('dd', isAr() ? h('span', AR, G.terms[k].def_ar) : h('span', EN, G.terms[k].en), glossExamples(k)),
   ]));
+}
+function glossExamples(k) {
+  const xs = G.examples?.[k];
+  if (!xs?.length) return null;
+  return h('details.mt-gloss-ex', h('summary', t('mt.examplesN', { n: num(xs.length) })), xs.map(x => exampleEl(x)));
+}
+
+// ---------------------------------------------------------------- the hadith page: terminology panel
+/** What the sources say about hadith n's chain and grading, each with the terms it illustrates. */
+export function terminologyPanel(n) {
+  const box = h('section.hd-mt', h('h3.hd-mt-title', '🔗 ' + t('hd.terms')));
+  loadCommon().then(() => {
+    const items = [G.marfu, ...(G.hadith[n] || [])];
+    box.append(h('p.small.muted', t('hd.termsLead')), h('ul.hd-mt-list', items.map(x => h('li.hd-mt-item',
+      h('div.hd-mt-terms', (x.t || []).map(k => termBtn(k, isAr() ? G.terms[k].ar : G.terms[k].tr, isAr() ? 'ar' : 'en', '.mt-chip'))),
+      isAr() ? null : h('p.hd-mt-en', EN, x.en),
+      h('blockquote.mt-ex-ar', AR, x.ar),
+      h('div.mt-ex-foot', srcLink(x.src))))),
+    h('p.small.muted', h('a', { href: '#/terms' }, t('mt.allTerms') + ' →')));
+  }).catch(() => box.append(h('p.small.muted', t('mt.error'))));
+  return box;
+}
+
+// ---------------------------------------------------------------- #/terms: every term, with its real examples
+const termsUi = { q: '', onlyEx: false };
+export function termsView(el) {
+  el.append(h('h1.page-title', '🔗 ' + t('mt.termsTitle')), h('p.muted.mf-lead', t('mt.termsLead')));
+  const body = h('div');
+  el.append(body);
+  const paint = async () => {
+    clear(body).append(h('p.cm-loading.muted', t('mt.loading')));
+    try { await loadCommon(); } catch {
+      clear(body).append(h('div.cm-loading', h('p.muted', t('mt.error')),
+        h('button.btn.small.ghost', { type: 'button', onclick: paint }, t('btn.retry'))));
+      return;
+    }
+    if (!body.isConnected) return;
+    const list = h('div.mt-terms');
+    const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f ʿʾ'’-]/g, '');
+    const fill = () => {
+      const q = fold(termsUi.q.trim());
+      const keys = Object.keys(G.terms).filter(k => {
+        const tm = G.terms[k];
+        if (termsUi.onlyEx && !G.examples[k]) return false;
+        return !q || fold(tm.tr + ' ' + tm.en).includes(q) || bare(tm.ar).includes(bare(termsUi.q));
+      });
+      clear(list).append(...keys.map(k => {
+        const tm = G.terms[k], xs = G.examples[k] || [];
+        return h('details.mt-entry', { id: 'term-' + k },
+          h('summary', h('strong.mt-entry-tr', EN, tm.tr), h('span.mt-entry-ar', AR, tm.ar),
+            xs.length ? h('span.mt-entry-n', '✦ ' + num(xs.length)) : null),
+          h('div.mt-entry-body',
+            isAr() ? null : h('p.mt-card-def', EN, tm.en),
+            h('p.mt-card-def.ar', AR, tm.def_ar),
+            xs.length ? h('div.mt-exs', h('div.mt-exs-h', t('mt.examples')), xs.map(x => exampleEl(x))) : null));
+      }), keys.length ? '' : h('p.empty', t('lib.none')));
+    };
+    const exOnly = h('button.fchip' + (termsUi.onlyEx ? '.on' : ''), { type: 'button', 'aria-pressed': String(termsUi.onlyEx),
+      onclick: e => { termsUi.onlyEx = !termsUi.onlyEx; e.currentTarget.classList.toggle('on'); e.currentTarget.setAttribute('aria-pressed', termsUi.onlyEx); fill(); } },
+    '✦ ' + t('mt.withExamples'));
+    clear(body).append(
+      h('a.mf-entry', { href: '#/termcards' }, h('span.mf-entry-ico', '🃏'),
+        h('span', h('strong', t('tc.title')), h('small', t('tc.entry'))), svgIcon('chev', 20)),
+      h('div.row.gap.mt-terms-bar',
+        h('input.search', { type: 'search', placeholder: t('mt.searchTerms'), value: termsUi.q, 'aria-label': t('mt.searchTerms'),
+          oninput: e => { termsUi.q = e.target.value; fill(); } }),
+        exOnly),
+      list,
+      h('p.small.muted', t('mt.examplesNote')));
+    fill();
+    const hash = location.hash.split('/')[2];
+    if (hash && G.terms[hash]) { const d = document.getElementById('term-' + hash); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }
+  };
+  paint();
 }
 
 // ---------------------------------------------------------------- book page (#/book/nukhbah, #/book/bayquniyyah)

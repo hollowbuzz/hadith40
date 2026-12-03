@@ -42,11 +42,11 @@ export function lessonNavigatedAway() { pushed = false; if (S) closeLesson(); }
 // =====================================================================
 // Session
 // =====================================================================
-export function runSession({ kind, questions, n = null, back = '#/', rebuild = null, onFinish = null }) {
+export function runSession({ kind, questions, n = null, back = '#/', rebuild = null, onFinish = null, onAnswer = null }) {
   if (!questions.length) { toast(t('pr.needLearn')); return; }
   closeLesson();
   S = {
-    kind, n, back, rebuild, onFinish,
+    kind, n, back, rebuild, onFinish, onAnswer,
     queue: questions.slice(), idx: 0, phase: 'answer', ctl: null,
     xp: 0, combo: 0, maxCombo: 0, graded: 0, correct: 0, mistakes: 0,
     hearts: state.settings.hearts ? 5 : null,
@@ -143,6 +143,7 @@ function doCheck(arg) {
 
   // mastery, and rotation (so this prompt waits its turn — sooner if it was missed)
   noteAnswer(q.key, ok);
+  S.onAnswer?.(q, ok);
   if (res.records) res.records.forEach(r => record(r.n, r.facet, r.q));
   else if (q.facet) record(q.n, q.facet, quality);
   if (!q.vocab) { // mufradāt tests keep their own stars and leave hadith review dates alone
@@ -443,6 +444,7 @@ function optionContent(o) {
   if (o.num != null) return h('span.opt-num', num(o.num));
   if (o.name) return nameEl(o.name);
   if (o.title) return isAr() ? h('span', o.title.ar) : h('span', o.title.en);
+  if (o.term) return isAr() ? arEl(o.term.ar) : h('span.opt-term', h('span', { dir: 'ltr', lang: 'en' }, o.term.tr), ' ', h('span.opt-term-ar', { dir: 'rtl', lang: 'ar' }, o.term.ar));
   if (o.ar) return arEl(o.text);
   return h('span', o.text);
 }
@@ -487,6 +489,7 @@ const RENDER = {
       case 'title': prompt = h('div.prompt-card.center', h('div.prompt-title', L(H(q.n).title))); break;
       case 'gist': prompt = h('div.prompt-card', h('p.gist', { dir: 'ltr', lang: 'en' }, '“' + prep(q.n).gist + '”')); break;
       case 'word': prompt = h('div.prompt-card.center', arEl(q.prompt.ar, 'big')); break;
+      case 'term': prompt = h('div.prompt-card.center', isAr() ? null : h('div.prompt-title', { dir: 'ltr', lang: 'en' }, q.prompt.tr), arEl(q.prompt.ar, 'big')); break;
       case 'meaning': prompt = h('div.prompt-card', h('p.vmean' + (q.prompt.ar ? '.ar' : ''), q.prompt.ar ? { dir: 'rtl', lang: 'ar' } : { dir: 'ltr', lang: 'en' }, q.prompt.ar ? ar(q.prompt.text) : q.prompt.text)); break;
       default: prompt = null;
     }

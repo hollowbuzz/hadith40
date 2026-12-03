@@ -954,6 +954,62 @@ details.mt-note[open] > summary::after { content: '–'; }
 .mt-gloss dd { margin: 0; font-size: .92rem; line-height: 1.5; }
 .mt-gloss dd [lang="ar"] { font-family: var(--ar-font); font-size: 1.15rem; line-height: 1.8; }
 
+/* real examples (term cards, glossary, the terms page) */
+.mt-pop { max-height: min(72vh, 560px); overflow-y: auto; overscroll-behavior: contain; }
+.mt-exs { margin-top: 10px; border-top: 1.5px dashed var(--line); padding-top: 8px; display: grid; gap: 10px; }
+.mt-exs-h { font: 800 .72rem/1 var(--ui-font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.mt-ex { display: grid; gap: 4px; }
+.mt-ex-en, .hd-mt-en { margin: 0; font-size: .9rem; line-height: 1.5; }
+.mt-ex-ar { margin: 0; padding: 4px 10px; border-inline-start: 3px solid var(--gold); background: var(--gold-l); border-radius: 8px;
+  font-family: var(--ar-font); font-size: 1.12rem; line-height: 1.85; }
+:root[data-theme="dark"] .mt-ex-ar { background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.mt-ex-foot { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; }
+.mt-ex-h { font-size: .8rem; font-weight: 800; text-decoration: none; color: var(--blue-d); }
+.mt-sheet .mt-ex-en { font-size: .98rem; }
+.mt-sheet .mt-ex-ar { font-size: 1.2rem; }
+details.mt-gloss-ex { margin: 4px 0 6px; }
+details.mt-gloss-ex > summary { cursor: pointer; font: 700 .8rem/1.4 var(--ui-font); color: var(--gold-d); }
+details.mt-gloss-ex > .mt-ex { margin: 8px 0 0; }
+:root[data-theme="dark"] details.mt-gloss-ex > summary { filter: brightness(1.5); }
+
+/* the hadith page: terminology panel */
+.hd-mt { margin: 22px 0 6px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 16px; background: var(--card); }
+.hd-mt-title { margin: 0 0 2px; font-size: 1.05rem; }
+.hd-mt-list { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; gap: 14px; }
+.hd-mt-item { display: grid; gap: 5px; }
+.hd-mt-terms { display: flex; flex-wrap: wrap; gap: 6px; }
+.mt-term.mt-chip { display: inline-flex; padding: 2px 10px; border-radius: 999px; background: var(--green-l); text-decoration: none; font-size: .9rem; }
+.mt-term.mt-chip[lang], .mt-term.mt-chip:not(.tr) { font-family: var(--ar-font); font-size: 1.05rem; }
+.mt-term.mt-chip:hover, .mt-term.mt-chip.on { background: color-mix(in srgb, var(--green) 30%, transparent); }
+
+/* #/terms */
+.mt-terms-bar { margin: 4px 0 12px; align-items: center; flex-wrap: wrap; }
+.mt-terms-bar .search { flex: 1; min-width: 180px; margin: 0; }
+.mt-terms-bar .fchip.on { background: var(--gold-l); border-color: var(--gold); color: var(--gold-d); }
+.mt-terms { display: grid; gap: 8px; margin-bottom: 14px; }
+details.mt-entry { border: 2px solid var(--line); border-radius: 14px; background: var(--card); }
+details.mt-entry > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; padding: 8px 14px; }
+details.mt-entry > summary::-webkit-details-marker { display: none; }
+.mt-entry-tr { font-style: italic; color: var(--seg-q); }
+.mt-entry-ar { font-family: var(--ar-font); font-size: 1.25rem; line-height: 1.4; }
+.mt-entry-n { margin-inline-start: auto; font: 800 .78rem/1 var(--ui-font); color: var(--gold-d); }
+.mt-entry-body { padding: 0 14px 12px; }
+.mt-entry-body .mt-card-def:first-child { margin-top: 0; }
+
+/* answers that are terms (flashcards) */
+.opt-term { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.opt-term > :first-child { font-style: italic; font-weight: 700; }
+.opt-term-ar { font-family: var(--ar-font); font-size: 1.2rem; color: var(--muted); }
+
+/* #/termcards */
+.tc-stiles { margin: 6px 0 12px; grid-template-columns: repeat(3, 1fr) !important; }
+.tc-boxes { display: flex; height: 26px; border-radius: 10px; overflow: hidden; border: 2px solid var(--line); }
+.tc-box { display: grid; place-items: center; min-width: 0; font: 800 .72rem/1 var(--ui-font); color: #fff; overflow: hidden;
+  background: color-mix(in srgb, var(--green) calc(var(--i, 1) * 12% + 20%), var(--blue)); }
+.tc-box.new { background: var(--line); color: var(--muted); }
+.tc-box:nth-child(2) { --i: 1; } .tc-box:nth-child(3) { --i: 2; } .tc-box:nth-child(4) { --i: 3; } .tc-box:nth-child(5) { --i: 4; }
+.tc-box:nth-child(6) { --i: 5; } .tc-box:nth-child(7) { --i: 6; } .tc-box:nth-child(8) { --i: 7; }
+
 /* ---------- diagrams ---------- */
 .dg { margin: .6em 0 1.6em; padding: 12px 14px 14px; border: 2px solid var(--line); border-radius: 16px; background: var(--surface); font: 15px/1.4 var(--ui-font); }
 .dg[lang="ar"] { font-family: var(--ar-font); font-size: 17px; }
