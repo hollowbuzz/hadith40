@@ -67,6 +67,9 @@ The name comes from *jawāmiʿ al-kalim*, the concise, comprehensive words these
 | *al-Sharḥ al-Mūjaz al-Mufīd* | ʿAbdullāh al-Muḥsin | [Shamela 8713](https://shamela.ws/book/8713) | Arabic + English (AI translation) |
 | *Jāmiʿ al-ʿUlūm wa-l-Ḥikam* | Ibn Rajab (d. 795), ed. Māhir al-Faḥl | [Shamela 949](https://shamela.ws/book/949) | Arabic (editor’s footnotes left out) + English (AI translation) |
 | *Iʿrāb al-Arbaʿīn al-Nawawiyyah* | ʿUmar al-ʿUmarī | [ketabonline 12753](https://ketabonline.com/ar/books/12753) | Arabic |
+| *Nukhbat al-Fikar* | Ibn Ḥajar (d. 852), ed. ʿAbd al-Muḥsin al-Qāsim | [Shamela 616](https://shamela.ws/book/616) | Arabic (vowelled) + English (AI translation), term definitions, diagrams |
+| *al-Manẓūmah al-Bayqūniyyah* — *Mutūn Ṭālib al-ʿIlm*, level 3 | al-Bayqūnī, ed. al-Qāsim | [Shamela 573](https://shamela.ws/book/573) | Arabic (vowelled) + English (AI translation), term definitions, diagrams |
+| Notes on those two | Ibn Ḥajar, *Nuzhat al-Naẓar*; al-Mashshāṭ, *al-Taqrīrāt al-Saniyyah* | [Shamela 37456](https://shamela.ws/book/37456), [5970](https://shamela.ws/book/5970) | short Arabic excerpts with English |
 | Audio | Google Cloud Text-to-Speech (`ar-XA-Wavenet-B`) | — | generated with `tools/audio/` |
 
 **Please note:** the English translations were made for this app with AI and have not yet been reviewed by a scholar. Check with a qualified teacher before relying on them. The books belong to their authors and publishers.
@@ -102,6 +105,7 @@ js/quiz.js            question generators, session builders, rotation (unseen an
 js/srs.js             mastery facets, spaced repetition, strength and weak lists
 js/sharh.js           commentary reader (four books × three reading modes) and book pages
 js/iraab.js           iʿrāb reader (tappable words, entry sheet) and its book page
+js/mustalah.js        Nukhbah and Bayqūniyyah reader: term popovers/sheets, notes, diagrams
 js/audio.js           recorded-audio player with word timings (falls back to the device voice)
 js/recorder.js        record yourself and play back at any speed (IndexedDB)
 js/text.js            Arabic normalisation, tokens, phrases, openings
@@ -113,6 +117,7 @@ sw.js, manifest.webmanifest, icons/, docs/screenshots/
 data/shamela-raw.json raw text scraped from Shamela
 data/commentaries/    the four commentaries, Arabic + English aligned by sentence (see its README)
 data/iraab/           the iʿrāb of the 42 hadith, Arabic (see its README)
+data/mustalah/        Nukhbah, Bayqūniyyah and their shared glossary and diagrams (built by tools/mustalah/build.py)
 data/audio/           hadith recordings + index.json with word timings (see tools/audio/README.md)
 tools/                build scripts: hadith data, commentaries, iʿrāb, audio
 ```

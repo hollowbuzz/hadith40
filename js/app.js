@@ -22,8 +22,9 @@ import { iraabTab, iraabBookView, iraabCard, IRAAB } from './iraab.js';
 import { recorderPanel } from './recorder.js';
 import { showIntro, showKnownPicker, hadithPicker } from './intro.js';
 import { mufradatView, mufradatCard } from './mufradat.js';
+import { mustalahView, matnCards, isMatn, MATN } from './mustalah.js';
 
-const VERSION = '1.7.3';
+const VERSION = '1.8.0';
 const H = n => HADITH[n - 1];
 const view = () => $('#view');
 
@@ -112,7 +113,7 @@ function route() {
   const views = {
     '': homeView, practice: practiceView, library: libraryView, h: hadithView, profile: profileView, settings: settingsView,
     mufradat: mufradatView,
-    book: (el, key) => (key === 'iraab' ? iraabBookView(el) : bookView(el, key)),
+    book: (el, key) => (key === 'iraab' ? iraabBookView(el) : isMatn(key) ? mustalahView(el, key) : bookView(el, key)),
   };
   const fn = views[name] || homeView;
   const el = clear(view());
@@ -345,6 +346,7 @@ function libraryView(el) {
   }, t('filter.' + f))));
   el.append(h('h1.page-title', t('lib.title')),
     h('h2.sec-label', t('sh.commentaries')), bookCards([iraabCard()]),
+    h('h2.sec-label', t('mt.section')), matnCards(),
     h('h2.sec-label', t('lib.hadith')), h('div.searchbar', svgIcon('search', 20), search), chips, list);
   paint();
 }
@@ -617,7 +619,9 @@ function sourcesList() {
     BOOKS.map(b => row(L(b.name), b.name.ar, [L(b.author) + ' · ' + L(b.pub), t('st.src.ai')],
       [ext(shamelaUrl(b.shamela), t('sh.onShamela')), h('a.btn.small.ghost', { href: '#/book/' + b.key }, t('sh.about'))])),
     row(L(IRAAB.name), IRAAB.name.ar, [L(IRAAB.author), t('st.src.iraab')],
-      [ext(IRAAB.url, 'ketabonline'), h('a.btn.small.ghost', { href: '#/book/iraab' }, t('sh.about'))])));
+      [ext(IRAAB.url, 'ketabonline'), h('a.btn.small.ghost', { href: '#/book/iraab' }, t('sh.about'))]),
+    MATN.map(m => row(L(m.name), m.name.ar, [L(m.author), t('st.src.matn')],
+      [ext(shamelaUrl(m.shamela), t('sh.onShamela')), h('a.btn.small.ghost', { href: '#/book/' + m.key }, t('mt.open'))]))));
 }
 
 function settingsView(el) {
